@@ -110,7 +110,7 @@ func startServer() *http.Server {
 
 		imagesPath := path.Join(post.DirPath, "images")
 		imagesUri := path.Join(post.Uri, "images")
-		mux.Handle(imagesUri+"/", http.StripPrefix(imagesPath, http.FileServer(http.Dir(imagesPath))))
+		mux.Handle(imagesUri+"/", http.StripPrefix(imagesUri, http.FileServer(http.Dir(imagesPath))))
 	}
 
 	// Routing pages
