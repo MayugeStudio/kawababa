@@ -17,13 +17,14 @@ import (
 // ########## Posts ##########
 
 type PostMeta struct {
-	Title   string     `json:string`
+	Title   string     `json:"title"`
 }
 
 type Post struct {
 	Meta		PostMeta
 	Content template.HTML
 	Uri			string
+	DirPath    string
 }
 
 func parsePostMeta(path string) PostMeta {
@@ -57,6 +58,7 @@ func parsePost(dirpath string) Post {
 		Meta: meta,
 		Content: template.HTML(string(content)),
 		Uri: uri,
+		DirPath: dirpath,
 	}
 }
 
@@ -68,6 +70,9 @@ func getPosts(dirpath string) []Post {
 		}
 
 		if info.IsDir() && dirpath != path {
+			if filepath.Dir(path) != dirpath {
+				return fs.SkipDir
+			}
 			post := parsePost(path)
 			posts = append(posts, post)
 		}
@@ -99,9 +104,13 @@ func startServer() *http.Server {
 	tmpl := template.Must(template.ParseFiles("./post_template.html"))
 	posts := getPosts("posts")
 	for _, post := range posts {
-		mux.HandleFunc(post.Uri, func(w http.ResponseWriter, r *http.Request) {
+		mux.HandleFunc(post.Uri+"/", func(w http.ResponseWriter, r *http.Request) {
 			tmpl.Execute(w, post)
 		})
+
+		imagesPath := path.Join(post.DirPath, "images")
+		imagesUri := path.Join(post.Uri, "images")
+		mux.Handle(imagesUri+"/", http.StripPrefix(imagesPath, http.FileServer(http.Dir(imagesPath))))
 	}
 
 	// Routing pages
