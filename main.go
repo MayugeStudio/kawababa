@@ -1,14 +1,16 @@
 package main
 
 import (
+	"bufio"
+	"context"
+	"encoding/json"
 	"fmt"
-	"io/fs"
-	"os"
 	"html/template"
+	"io/fs"
+	"net/http"
+	"os"
 	"path"
 	"path/filepath"
-	"net/http"
-	"encoding/json"
 )
 
 
@@ -86,11 +88,10 @@ func indexHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl.Execute(w, posts)
 }
 
-func main() {
+func startServer() *http.Server {
 	mux := http.NewServeMux()
 
-	// Routing a file server
-
+	// Routing file-servers
 	mux.Handle("/css/", http.StripPrefix("/css", http.FileServer(http.Dir("css/"))))
 	mux.Handle("/fonts/", http.StripPrefix("/fonts", http.FileServer(http.Dir("fonts/"))))
 	mux.Handle("/images/", http.StripPrefix("/images", http.FileServer(http.Dir("images/"))))
@@ -106,9 +107,27 @@ func main() {
 	// Routing pages
 	mux.HandleFunc("/", indexHandler)
 
-	fmt.Println("Running on port 8080.")
-	fmt.Println("http://localhost:8080")
+	server := &http.Server{Addr: ":8080", Handler: mux}
+	go server.ListenAndServe()
+	return server
+}
 
-	http.ListenAndServe(":8080", mux)
+func main() {
+	fmt.Println("Running on port 8080.")
+	fmt.Println("- URL: http://localhost:8080")
+
+	server := startServer()
+
+	scanner := bufio.NewScanner(os.Stdin)
+	for scanner.Scan() {
+		line := scanner.Text()
+		switch line {
+		case "update":
+			fmt.Println("Restarting...")
+			server.Shutdown(context.Background())
+			server = startServer()
+			fmt.Println("Done.")
+		}
+	}
 }
 
