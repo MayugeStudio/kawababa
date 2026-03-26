@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"html/template"
+	"path"
 	"path/filepath"
 	"net/http"
 	"encoding/json"
@@ -18,7 +20,8 @@ type PostMeta struct {
 
 type Post struct {
 	Meta		PostMeta
-	Content string
+	Content template.HTML
+	Uri			string
 }
 
 func parsePostMeta(path string) PostMeta {
@@ -36,23 +39,28 @@ func parsePostMeta(path string) PostMeta {
 	return meta
 }
 
-func parsePost(path string) Post {
-	meta := parsePostMeta(path)
-	content, err := os.ReadFile(filepath.Join(path, "index.html"))
+func parsePost(dirpath string) Post {
+	// Read and parse meta data
+	meta := parsePostMeta(dirpath)
+
+	// Read html file
+	content, err := os.ReadFile(filepath.Join(dirpath, "index.html"))
 	if err != nil {
 		panic(err)
 	}
+	
+	uri := path.Join("/posts", filepath.Base(dirpath))
 
 	return Post{
 		Meta: meta,
-		Content: string(content),
+		Content: template.HTML(string(content)),
+		Uri: uri,
 	}
 }
 
 func getPosts(dirpath string) []Post {
 	var posts []Post
 	err := filepath.WalkDir(dirpath, func (path string, info fs.DirEntry, err error) error {
-		fmt.Println(path)
 		if err != nil {
 			panic("getPosts")
 		}
@@ -74,17 +82,33 @@ func getPosts(dirpath string) []Post {
 
 func indexHandler(w http.ResponseWriter, r *http.Request) {
 	posts := getPosts("posts")
-	for _, post := range posts {
-		fmt.Fprintln(w, post.Meta.Title)
-	}
+	tmpl := template.Must(template.ParseFiles("./index.html"))
+	tmpl.Execute(w, posts)
 }
 
 func main() {
+	mux := http.NewServeMux()
+
+	// Routing a file server
+
+	mux.Handle("/css/", http.StripPrefix("/css", http.FileServer(http.Dir("css/"))))
+	mux.Handle("/fonts/", http.StripPrefix("/fonts", http.FileServer(http.Dir("fonts/"))))
+	mux.Handle("/images/", http.StripPrefix("/images", http.FileServer(http.Dir("images/"))))
+
+	tmpl := template.Must(template.ParseFiles("./post_template.html"))
 	posts := getPosts("posts")
 	for _, post := range posts {
-		fmt.Println(post.Meta.Title)
+		mux.HandleFunc(post.Uri, func(w http.ResponseWriter, r *http.Request) {
+			tmpl.Execute(w, post)
+		})
 	}
-	http.HandleFunc("/index", indexHandler)
 
-	http.ListenAndServe(":8080", nil)
+	// Routing pages
+	mux.HandleFunc("/", indexHandler)
+
+	fmt.Println("Running on port 8080.")
+	fmt.Println("http://localhost:8080")
+
+	http.ListenAndServe(":8080", mux)
 }
+

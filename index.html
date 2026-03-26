@@ -1,0 +1,64 @@
+<html>
+  <head>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/images/favicon.png">
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <title>Kawababa</title>
+
+  </head>
+
+  <body>
+
+    <header>
+      <h1>
+        <a href="/">
+          Kawababa
+        </a>
+      </h1>
+
+      <nav>
+        <ul>
+          <li>
+            <a href="/posts">Posts</a>
+          </li>
+          <li>
+            <a href="/devlogs">Devlogs</a>
+          </li>
+          <li>
+            <a href="/posts">About</a>
+          </li>
+        </ul>
+      </nav>
+
+    </header>
+
+    <main>
+
+      <h2>
+        Posts
+      </h2>
+      <ul>
+        {{ range $index, $post := . }}
+        <li>
+          <a href="{{$post.Uri}}">{{$post.Meta.Title}}</a>
+        </li>
+        {{ end }}
+      </ul>
+      
+    </main>
+
+    <footer>
+      <small>
+        &copy; 2026 Ryosei Kawahara
+      </small>
+
+      <div class="icon-container">
+        <img src="/images/kaputi.png" class="icon kaputi">
+        <img src="/images/pippi.png" class="icon pippi">
+      </div>
+    </footer>
+
+  </body>
+</html>
